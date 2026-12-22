@@ -7,8 +7,8 @@ from typing import Any, Callable
 
 from pydantic import TypeAdapter
 
-from apcore import Context, Executor, Identity, Registry
-from apcore.registry.types import ModuleDescriptor
+from apcore_kit.core import Context, Executor, Identity, Registry
+from apcore_kit.core.registry.types import ModuleDescriptor
 from pydantic_ai import RunContext, ToolDefinition
 from pydantic_ai.toolsets.abstract import AbstractToolset, AgentDepsT, ToolsetTool
 
@@ -159,7 +159,7 @@ class ApcoreToolset(AbstractToolset[AgentDepsT]):
 
     def _should_include(self, module_id: str) -> bool:
         """Check if a module matches include/exclude filters."""
-        from apcore.utils import match_pattern
+        from apcore_kit.core.utils import match_pattern
 
         if self._exclude:
             for pattern in self._exclude:

@@ -10,7 +10,7 @@ rewritten.
 registered modules to an agent. The two compose: tools scanned here become
 modules that any surface can serve.
 
-Scanning produces ``apcore_toolkit.ScannedModule`` values, so the ecosystem's
+Scanning produces ``apcore_kit.toolkit.ScannedModule`` values, so the ecosystem's
 metadata pipeline applies -- in particular the enhancer chain, which matters
 here because pydantic-ai does not require parameter descriptions
 (``require_parameter_descriptions`` defaults to ``False``) and an undocumented
@@ -31,8 +31,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from apcore import Registry, module
-from apcore_toolkit import BaseScanner, Enhancer, ScannedModule
+from apcore_kit.core import Registry
+from apcore_kit.core.decorator import module
+from apcore_kit.toolkit import BaseScanner, Enhancer, ScannedModule
 from pydantic_ai.toolsets.function import FunctionToolset
 
 logger = logging.getLogger("pydantic_ai_apcore")
@@ -232,7 +233,7 @@ def register_toolset(
         version: Module version recorded for every registered module.
         tags: Optional tags applied to every registered module.
         enhancers: Metadata enhancers applied to the scan before registration,
-            e.g. ``apcore_toolkit.AIEnhancer`` to fill in missing descriptions.
+            e.g. ``apcore_kit.toolkit.AIEnhancer`` to fill in missing descriptions.
             Each tool's own gaps are listed in ``ScannedModule.warnings``.
         resources: Optional per-tool apcore ``resources`` blocks keyed by tool
             name or fully-prefixed module ID (the module ID wins when both are

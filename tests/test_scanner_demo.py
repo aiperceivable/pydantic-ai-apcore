@@ -12,8 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from apcore import ACLDeniedError, Context, Identity, Registry
-from apcore.errors import ApprovalDeniedError
+from apcore_kit.core import ACLDeniedError, ApprovalDeniedError, Context, Identity, Registry
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))

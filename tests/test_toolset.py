@@ -7,15 +7,15 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from apcore import (
+from apcore_kit.core import (
     Context,
     Executor,
     Identity,
     ModuleAnnotations,
     Registry,
-    module,
 )
-from apcore.registry.types import ModuleDescriptor
+from apcore_kit.core.decorator import module
+from apcore_kit.core.registry.types import ModuleDescriptor
 from pydantic_ai import RunContext
 from pydantic_ai.toolsets.function import FunctionToolset
 
@@ -160,7 +160,7 @@ class TestApcoreToolsetIntegration:
 
     def _setup_registry(self) -> tuple[Registry, Executor]:
         registry = Registry()
-        executor = Executor(registry=registry)
+        executor = Executor(registry=registry, audit_disabled=True, local_zero_config=True)
 
         @module(id="math.add", registry=registry)
         def add(a: int, b: int) -> dict:
@@ -547,24 +547,28 @@ class TestRegisterToolset:
         assert "missing_tool" in caplog.text
 
     def test_registered_tools_are_subject_to_acl(self) -> None:
-        from apcore import ACL, ACLDeniedError, ACLRule
+        from apcore_kit.config import ACL, ACLAuthorizer, ACLRule
+        from apcore_kit.core import ACLDeniedError
 
         from pydantic_ai_apcore import register_toolset
 
         registry = Registry()
         register_toolset(self._toolset(), registry, prefix="billing.")
-        executor = Executor(registry=registry)
-        executor.set_acl(
-            ACL(
-                rules=[
-                    ACLRule(
-                        callers=["agent.*"],
-                        targets=["billing.send_invoice"],
-                        effect="allow",
-                    )
-                ],
-                default_effect="deny",
-            )
+        executor = Executor(
+            registry=registry,
+            authorizer=ACLAuthorizer(
+                ACL(
+                    rules=[
+                        ACLRule(
+                            callers=["agent.*"],
+                            targets=["billing.send_invoice"],
+                            effect="allow",
+                        )
+                    ],
+                    default_effect="deny",
+                )
+            ),
+            audit_disabled=True,
         )
 
         def call(target: str, args: dict[str, Any]) -> Any:
@@ -591,7 +595,7 @@ class TestSurfaceHelpers:
         real_import = builtins.__import__
 
         def blocked(name: str, *args: Any, **kwargs: Any) -> Any:
-            if name == "apcore_mcp":
+            if name in ("apcore_kit.mcp", "apcore_kit"):
                 raise ImportError("No module named 'apcore_mcp'")
             return real_import(name, *args, **kwargs)
 
@@ -603,7 +607,7 @@ class TestSurfaceHelpers:
         assert "pydantic-ai-apcore[mcp]" in str(exc.value)
 
     def test_serve_cli_forwards_a_registry_and_runs(self, monkeypatch) -> None:
-        pytest.importorskip("apcore_cli")
+        pytest.importorskip("apcore_kit.cli")
 
         from pydantic_ai_apcore import surfaces
 
@@ -618,7 +622,7 @@ class TestSurfaceHelpers:
             calls["kwargs"] = kwargs
             return _FakeGroup()
 
-        monkeypatch.setattr("apcore_cli.create_cli", fake_create_cli)
+        monkeypatch.setattr("apcore_kit.cli.create_cli", fake_create_cli)
 
         registry = Registry()
         assert surfaces.serve_cli(registry, prog_name="demo") == "ran"
@@ -627,7 +631,7 @@ class TestSurfaceHelpers:
         assert calls["standalone_mode"] is True
 
     def test_serve_cli_forwards_an_executor_with_its_registry(self, monkeypatch) -> None:
-        pytest.importorskip("apcore_cli")
+        pytest.importorskip("apcore_kit.cli")
 
         from pydantic_ai_apcore import surfaces
 
@@ -637,17 +641,17 @@ class TestSurfaceHelpers:
             calls["kwargs"] = kwargs
             return lambda *, standalone_mode=True: None
 
-        monkeypatch.setattr("apcore_cli.create_cli", fake_create_cli)
+        monkeypatch.setattr("apcore_kit.cli.create_cli", fake_create_cli)
 
         registry = Registry()
-        executor = Executor(registry=registry)
+        executor = Executor(registry=registry, audit_disabled=True, local_zero_config=True)
         surfaces.serve_cli(executor)
 
         assert calls["kwargs"]["registry"] is registry
         assert calls["kwargs"]["executor"] is executor
 
     def test_serve_cli_accepts_an_extensions_path(self, monkeypatch, tmp_path) -> None:
-        pytest.importorskip("apcore_cli")
+        pytest.importorskip("apcore_kit.cli")
 
         from pydantic_ai_apcore import surfaces
 
@@ -657,14 +661,14 @@ class TestSurfaceHelpers:
             calls["kwargs"] = kwargs
             return lambda *, standalone_mode=True: None
 
-        monkeypatch.setattr("apcore_cli.create_cli", fake_create_cli)
+        monkeypatch.setattr("apcore_kit.cli.create_cli", fake_create_cli)
 
         surfaces.serve_cli(tmp_path)
 
         assert calls["kwargs"]["extensions_dir"] == str(tmp_path)
 
     def test_serve_cli_rejects_unknown_targets(self) -> None:
-        pytest.importorskip("apcore_cli")
+        pytest.importorskip("apcore_kit.cli")
 
         from pydantic_ai_apcore import surfaces
 
@@ -695,7 +699,7 @@ class TestScannerMetadataPipeline:
         return ts
 
     def test_scan_yields_scanned_modules(self) -> None:
-        from apcore_toolkit import ScannedModule
+        from apcore_kit.toolkit import ScannedModule
 
         from pydantic_ai_apcore import register_toolset
 
@@ -733,7 +737,7 @@ class TestScannerMetadataPipeline:
 
         registry = Registry()
         register_toolset(self._closure_toolset(1.5), registry, prefix="fx.")
-        executor = Executor(registry=registry)
+        executor = Executor(registry=registry, audit_disabled=True, local_zero_config=True)
 
         ctx = Context.create(identity=Identity(id="agent.ops", type="ai"))
         result = executor.call("fx.convert", {"amount": 10.0}, context=ctx)

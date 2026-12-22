@@ -27,7 +27,7 @@ def demo(monkeypatch: pytest.MonkeyPatch):
 
     demo_app.apcore_gate_log.clear()
     client = demo_app.create_demo_client()
-    from apcore import Identity
+    from apcore_kit.core import Identity
 
     toolset = demo_app.ApcoreToolset(
         client.registry,

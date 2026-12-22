@@ -22,14 +22,14 @@ _MISSING = "{surface} support requires the '{extra}' extra:\n    pip install \"p
 def serve_mcp(registry_or_executor: Any, **kwargs: Any) -> Any:
     """Serve the given registry or executor as an MCP server.
 
-    Forwards to :func:`apcore_mcp.serve`; see that function for transport, auth,
+    Forwards to :func:`apcore_kit.mcp.serve`; see that function for transport, auth,
     and approval options.
 
     Raises:
         ImportError: If the ``mcp`` extra is not installed.
     """
     try:
-        from apcore_mcp import serve
+        from apcore_kit.mcp import serve
     except ImportError as exc:  # pragma: no cover - exercised via the extra
         raise ImportError(_MISSING.format(surface="MCP", extra="mcp")) from exc
 
@@ -39,14 +39,14 @@ def serve_mcp(registry_or_executor: Any, **kwargs: Any) -> Any:
 def serve_cli(registry_or_executor: Any, **kwargs: Any) -> Any:
     """Run the given registry or executor as a command-line interface.
 
-    Builds a Click application with :func:`apcore_cli.create_cli` and invokes
+    Builds a Click application with :func:`apcore_kit.cli.create_cli` and invokes
     it, so the modules reach the terminal the same way a standalone
     ``apcore-cli`` installation would. A path may be given instead, in which
     case apcore-cli's normal filesystem discovery applies.
 
     Extra keyword arguments are forwarded to ``create_cli`` (``prog_name``,
     ``description``, ``expose``, ``acl``, and so on). To build the Click group
-    without running it, call ``apcore_cli.create_cli`` directly.
+    without running it, call ``apcore_kit.cli.create_cli`` directly.
 
     Raises:
         ImportError: If the ``cli`` extra is not installed.
@@ -54,8 +54,8 @@ def serve_cli(registry_or_executor: Any, **kwargs: Any) -> Any:
             filesystem path.
     """
     try:
-        from apcore import Executor, Registry
-        from apcore_cli import create_cli
+        from apcore_kit.cli import create_cli
+        from apcore_kit.core import Executor, Registry
     except ImportError as exc:  # pragma: no cover - exercised via the extra
         raise ImportError(_MISSING.format(surface="CLI", extra="cli")) from exc
 

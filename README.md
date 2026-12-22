@@ -1,6 +1,6 @@
 # pydantic-ai-apcore
 
-[pydantic-ai](https://ai.pydantic.dev/) integration for [apcore](https://github.com/aiperceivable/apcore-python).
+[pydantic-ai](https://ai.pydantic.dev/) integration for [APCore Kit](https://github.com/apstack/apcore-kit).
 
 Works in both directions:
 
@@ -22,24 +22,13 @@ Works in both directions:
 
 ## Requirements
 
-- Python >= 3.10
-- apcore >= 0.33.0
-- apcore-toolkit >= 0.15.0
-- pydantic-ai-slim >= 1.32.0
+- Python >= 3.11
+- apcore-kit[toolkit] >= 0.3.0 (targets APCore 0.35)
+- pydantic-ai-slim >= 2.83.0
 
-The apcore floors track the aligned 0.33.0 / 0.15.0 release train and match the
-other `*-apcore` integrations, so installing several together cannot conflict:
-
-| | Verified | Fails on | Why |
-|---|---|---|---|
-| apcore | 0.33.0 | — | floor raised by `apcore-toolkit` 0.15.0 and `apcore-mcp` 0.23.4 |
-| apcore-toolkit | 0.15.0 | — | aligned with the other `*-apcore` integrations |
-| pydantic-ai-slim | 1.32.0 – 2.34.0 | 1.31.0 | earlier releases pin an OpenTelemetry API that no longer resolves |
-
-`ToolDefinition.sequential` needs 1.0.10 and `kind="unapproved"` needs 1.0.0, so
-the pydantic-ai floor is set by installability rather than by API surface.
-Both major lines are verified: the test suite passes on 1.32.0, 1.66.0,
-2.0.0, and 2.34.0.
+The apcore floor tracks the paired **APCore 0.35 / APCore Kit 0.3** release
+train. `apcore-kit` re-exports Core from `apcore_kit.core`, so one install is
+enough for both the runtime and the toolkit adapters.
 
 ## Installation
 
@@ -55,14 +44,15 @@ pip install "pydantic-ai-apcore[all]"
 ## Quick Start
 
 ```python
-from apcore import Registry, Executor, module
+from apcore_kit.core import Registry, Executor
+from apcore_kit.core.decorator import module
 from pydantic_ai import Agent
 
 from pydantic_ai_apcore import ApcoreToolset
 
 # 1. Set up apcore registry and modules
 registry = Registry()
-executor = Executor(registry=registry)
+executor = Executor(registry=registry, local_zero_config=True, audit_disabled=True)
 
 @module(id="math.add", registry=registry)
 def add(a: int, b: int) -> dict:
@@ -190,7 +180,7 @@ The reverse direction: take the tools an agent already has and put them behind
 the apcore execution boundary.
 
 ```python
-from apcore import Registry
+from apcore_kit.core import Registry
 from pydantic_ai.toolsets.function import FunctionToolset
 from pydantic_ai_apcore import register_toolset
 
@@ -266,7 +256,7 @@ than fail honestly.
 pydantic-ai does not require parameter descriptions
 (`require_parameter_descriptions` defaults to `False`), so a tool can reach a
 model with nothing but parameter names. Scanning produces
-`apcore_toolkit.ScannedModule` values whose `warnings` say where that happened:
+`apcore_kit.toolkit.ScannedModule` values whose `warnings` say where that happened:
 
 ```python
 for m in result.modules:
@@ -276,18 +266,18 @@ for m in result.modules:
 ```
 
 Pass `enhancers=` to fill the gaps before registration — for instance
-`apcore_toolkit.AIEnhancer`, which uses a local SLM and is off unless
+`apcore_kit.toolkit.AIEnhancer`, which uses a local SLM and is off unless
 `APCORE_AI_ENABLED` is set:
 
 ```python
-from apcore_toolkit import AIEnhancer
+from apcore_kit.toolkit import AIEnhancer
 
 register_toolset(toolset, registry, enhancers=[AIEnhancer()])
 ```
 
 #### Closures register on equal footing
 
-Registration deliberately does **not** go through `apcore_toolkit.RegistryWriter`.
+Registration deliberately does **not** go through `apcore_kit.toolkit.RegistryWriter`.
 That writer resolves a callable from `ScannedModule.target` by import path,
 which cannot reach a tool defined inside a function — a common shape in
 pydantic-ai, where tools close over dependencies. The callables are held from
@@ -303,7 +293,7 @@ from pydantic_ai_apcore import serve_mcp   # needs the [mcp] extra
 serve_mcp(registry)
 ```
 
-`serve_mcp` / `serve_cli` are thin forwards to `apcore-mcp` and `apcore-cli`,
+`serve_mcp` / `serve_cli` are thin forwards to `apcore_kit.mcp` and `apcore_kit.cli`,
 kept behind extras so the base install stays minimal. Calling one without its
 extra installed raises an `ImportError` naming the command to fix it.
 

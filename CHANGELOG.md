@@ -5,9 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-21
 
-(nothing yet)
+### Changed
+
+- Migrate to **APCore 0.35 / APCore Kit 0.3**: depend on
+  `apcore-kit[toolkit]` (and `apcore-kit[mcp]` / `apcore-kit[cli]` extras)
+  instead of the retired `apcore`, `apcore-toolkit`, `apcore-mcp`, and
+  `apcore-cli` distributions. Imports move to `apcore_kit.core`,
+  `apcore_kit.toolkit`, `apcore_kit.mcp`, `apcore_kit.cli`, and
+  `apcore_kit.config`.
+- Raise the pydantic-ai floor to `pydantic-ai-slim >= 2.83.0`.
+- Configure `Executor` governance through constructor arguments
+  (`ACLAuthorizer`, three-method `ApprovalHandler`, audit) because
+  `set_acl` and `CallbackApprovalHandler` were removed in Core 0.35.
 
 ---
 

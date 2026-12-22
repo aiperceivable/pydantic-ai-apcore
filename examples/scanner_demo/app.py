@@ -17,9 +17,18 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from apcore import ACL, ACLDeniedError, Context, Executor, Identity, Registry
-from apcore.approval import ApprovalRequest, ApprovalResult, CallbackApprovalHandler
-from apcore.errors import ApprovalDeniedError
+from apcore_kit.config import ACL, ACLAuthorizer
+from apcore_kit.core import (
+    ACLDeniedError,
+    ApprovalDeniedError,
+    ApprovalRequest,
+    ApprovalResult,
+    Context,
+    Executor,
+    Identity,
+    InMemoryApprovalHandler,
+    Registry,
+)
 from pydantic_ai import RunContext
 from pydantic_ai.toolsets.function import FunctionToolset
 
@@ -86,22 +95,27 @@ def build_billing_tools(currency: str) -> FunctionToolset:
     return toolset
 
 
-def build_executor(registry: Registry) -> Executor:
-    """acl.yaml plus an approval gate that wants explicit confirmation."""
-    executor = Executor(registry=registry)
-    executor.set_acl(ACL.load(os.environ["APCORE_ACL_PATH"]))
+class ConfirmApprovalHandler(InMemoryApprovalHandler):
+    """Approval gate that wants explicit confirmation."""
 
-    async def review(request: ApprovalRequest) -> ApprovalResult:
+    async def request_approval(self, request: ApprovalRequest) -> ApprovalResult:
         if request.arguments.get("confirmed") is True:
-            return ApprovalResult(status="approved", approved_by="policy-gate")
+            return await super().request_approval(request)
         return ApprovalResult(
             status="rejected",
             approved_by="policy-gate",
             reason="caller did not confirm the reversal",
         )
 
-    executor.set_approval_handler(CallbackApprovalHandler(review))
-    return executor
+
+def build_executor(registry: Registry) -> Executor:
+    """acl.yaml plus an approval gate that wants explicit confirmation."""
+    return Executor(
+        registry,
+        authorizer=ACLAuthorizer(ACL.load(os.environ["APCORE_ACL_PATH"])),
+        approval_handler=ConfirmApprovalHandler(default_decision="approved"),
+        audit_disabled=True,
+    )
 
 
 def main() -> None:

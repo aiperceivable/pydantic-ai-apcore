@@ -6,7 +6,7 @@ loaded from YAML, with the calling agent's identity resolved per run.
 How it works
 ------------
 1. ``APCORE_ACL_PATH`` points apcore at ``acl.yaml``; the app loads it with
-   ``ACL.load()`` and applies it with ``executor.set_acl(acl)``.
+   ``ACL.load()`` and wires it through the governed ``ACLAuthorizer``.
 2. Each agent run carries an ``AgentIdentity`` in its dependencies, standing in
    for whatever the surrounding application already knows about the caller.
 3. ``ApcoreToolset(identity_resolver=...)`` turns those dependencies into an
@@ -31,7 +31,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from apcore import ACL, ACLDeniedError, APCore, Identity
+from apcore_kit.config import ACL, ACLAuthorizer
+from apcore_kit.core import ACLDeniedError, APCore, APCoreOptions, Identity
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -57,7 +58,8 @@ def identity_from_deps(ctx: RunContext[AgentIdentity]) -> Identity:
 
 def create_demo_client() -> APCore:
     """Register two ACL-protected modules and apply acl.yaml to the Executor."""
-    client = APCore()
+    acl = ACL.load(os.environ["APCORE_ACL_PATH"])
+    client = APCore(options=APCoreOptions(authorizer=ACLAuthorizer(acl)))
 
     @client.module(id="crm.read", description="Read a single CRM record")
     def crm_read(record_id: str) -> dict:
@@ -67,8 +69,6 @@ def create_demo_client() -> APCore:
     def crm_delete(record_id: str) -> dict:
         return {"record_id": record_id, "deleted": True}
 
-    acl = ACL.load(os.environ["APCORE_ACL_PATH"])
-    client.executor.set_acl(acl)
     return client
 
 

@@ -26,8 +26,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from apcore import ACL, APCore, Identity
-from apcore.approval import ApprovalRequest, ApprovalResult, CallbackApprovalHandler
+from apcore_kit.config import ACL, ACLAuthorizer
+from apcore_kit.core import (
+    APCore,
+    APCoreOptions,
+    ApprovalRequest,
+    ApprovalResult,
+    Identity,
+    InMemoryApprovalHandler,
+)
 from pydantic_ai import Agent, DeferredToolRequests, DeferredToolResults
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -45,9 +52,24 @@ class AgentIdentity:
     roles: tuple[str, ...]
 
 
+class RecordingApprovalHandler(InMemoryApprovalHandler):
+    """Approve calls and record the caller that reached the apcore gate."""
+
+    async def request_approval(self, request: ApprovalRequest) -> ApprovalResult:
+        caller = request.context.identity.id if request.context.identity else "anonymous"
+        apcore_gate_log.append(caller)
+        return await super().request_approval(request)
+
+
 def create_demo_client() -> APCore:
     """One plain module, one gated on human approval."""
-    client = APCore()
+    acl = ACL.load(os.environ["APCORE_ACL_PATH"])
+    client = APCore(
+        options=APCoreOptions(
+            authorizer=ACLAuthorizer(acl),
+            approval_handler=RecordingApprovalHandler(default_decision="approved"),
+        )
+    )
 
     @client.module(id="crm.read", description="Read a single CRM record")
     def crm_read(record_id: str) -> dict:
@@ -61,14 +83,6 @@ def create_demo_client() -> APCore:
     def crm_delete(record_id: str) -> dict:
         return {"record_id": record_id, "deleted": True}
 
-    client.executor.set_acl(ACL.load(os.environ["APCORE_ACL_PATH"]))
-
-    async def review(request: ApprovalRequest) -> ApprovalResult:
-        caller = request.context.identity.id if request.context.identity else "anonymous"
-        apcore_gate_log.append(caller)
-        return ApprovalResult(status="approved", approved_by="policy-gate")
-
-    client.executor.set_approval_handler(CallbackApprovalHandler(review))
     return client
 
 

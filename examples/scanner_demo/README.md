@@ -68,14 +68,14 @@ FunctionToolset (tools defined in a scope)
 ```
 
 Registration deliberately does **not** go through
-`apcore_toolkit.RegistryWriter`: that resolves a callable from
+`apcore_kit.toolkit.RegistryWriter`: that resolves a callable from
 `ScannedModule.target` by import path, which cannot reach a tool defined inside
 a function. The callables are held from the scan instead.
 
 ## Filling metadata gaps
 
 ```python
-from apcore_toolkit import AIEnhancer
+from apcore_kit.toolkit import AIEnhancer
 
 register_toolset(toolset, registry, enhancers=[AIEnhancer()])
 ```
