@@ -68,7 +68,7 @@ jobs:
         # These must match the floors in pyproject.toml. A failure here means a
         # declared minimum is no longer accurate -- raise the floor rather than
         # relaxing this job.
-        pip install "apcore==0.35.0" "apcore-kit==0.3.0" "pydantic-ai-slim==2.83.0" pytest pytest-asyncio
+        pip install "apcore==0.35.0" "apcore-kit[toolkit,mcp,cli]==0.3.0" "pydantic-ai-slim==2.83.0" pytest pytest-asyncio
         pip install --no-deps -e .
 
     - name: Run tests
