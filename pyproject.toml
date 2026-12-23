@@ -38,7 +38,7 @@ mcp = ["apcore-kit[mcp]>=0.3.0"]
 cli = ["apcore-kit[cli]>=0.3.0"]
 all = ["pydantic-ai-apcore[mcp,cli]"]
 dev = [
-    "apdev[dev]>=0.2.7",
+    "apdev[dev]>=0.2.11",
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
 ]
